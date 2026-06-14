@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PSS.TLM - Ujian Online Secure</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; color: #1a1a1a; min-height: 100vh; font-size: 14px; word-wrap: break-word; overflow-wrap: break-word; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem; overflow-x: hidden; }
+    
+    /* ===== BUTTONS ===== */
+    .btn { padding: 9px 18px; border-radius: 8px; border: 1px solid #ccc; background: #fff; color: #1a1a1a; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .btn:hover { background: #f5f5f5; }
+    .btn-primary { background: #185FA5; color: #fff; border-color: #185FA5; }
+    .btn-primary:hover { background: #0C447C; }
+    .btn-danger { background: #A32D2D; color: #fff; border-color: #A32D2D; }
+    .btn-danger:hover { background: #791F1F; }
+    .btn-success { background: #3B6D11; color: #fff; border-color: #3B6D11; }
+    .btn-success:hover { background: #27500A; }
+    
+    /* ===== COMPONENTS ===== */
+    .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 12px; padding: 1.25rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-label { display: block; font-size: 13px; font-weight: 600; color: #555; margin-bottom: 5px; }
+    .inp { width: 100%; padding: 9px 11px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; background: #fff; }
+    .inp:focus { outline: none; border-color: #185FA5; }
+    
+    .role-tabs { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+    .role-tab { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ccc; background: #f9f9f9; font-weight: 600; cursor: pointer; text-align: center; color: #666; }
+    .role-tab.sel { border-color: #185FA5; background: #E6F1FB; color: #185FA5; }
+    .err-msg { background: #FCEBEB; border: 1px solid #F7C1C1; border-radius: 8px; padding: 9px 12px; font-size: 13px; color: #A32D2D; margin-bottom: 12px; display: none; }
+    
+    /* ===== EXAM ROOM UI ===== */
+    .exam-header { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 12px 1.5rem; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    .exam-title { font-size: 15px; font-weight: 700; }
+    .timer { background: #FCEBEB; color: #791F1F; border: 1px solid #F7C1C1; border-radius: 8px; padding: 6px 16px; font-size: 17px; font-weight: 700; }
+    .anticheat-banner { background: #FAEEDA; border: 1px solid #FAC775; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #633806; margin-bottom: 1.25rem; line-height: 1.6; }
+    .soal-nav-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.25rem; }
+    .snav-btn { width: 36px; height: 36px; border-radius: 8px; border: 1px solid #ccc; background: #fff; font-weight: 600; cursor: pointer; }
+    .snav-btn.answered { background: #185FA5; color: #fff; border-color: #185FA5; }
+    .snav-btn.current { border-color: #185FA5; color: #185FA5; box-shadow: 0 0 0 2px rgba(24,95,165,0.25); }
+    
+    .option-choice { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 8px; border: 1px solid #ddd; background: #fff; margin-bottom: 8px; cursor: pointer; user-select: none; }
+    .option-choice.selected { border-color: #185FA5; background: #E6F1FB; }
+    .opt-circle { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #ccc; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #888; }
+    .option-choice.selected .opt-circle { background: #185FA5; border-color: #185FA5; color: #fff; }
+    
+    #fs-prompt, #ac-overlay { position: fixed; inset: 0; z-index: 9998; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 16px; text-align: center; padding: 2rem; color: #fff; }
+    #fs-prompt { background: rgba(24, 95, 165, 0.98); }
+    #ac-overlay { background: rgba(162, 45, 45, 0.96); z-index: 9999; }
+    #fs-prompt.show, #ac-overlay.show { display: flex; }
+    #page-result { min-height: 100vh; background: #f0f2f5; display: none; align-items: center; justify-content: center; padding: 1.5rem 1rem; }
+    #page-result.active { display: flex; }
+    .result-score { font-size: 52px; font-weight: 800; color: #185FA5; text-align: center; margin: 10px 0; }
+  </style>
+</head>
+<body>
+
+  <div id="page-login" class="page active">
+    <div class="wrap" style="padding-top: 8vh;">
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <div style="font-size: 48px;">🛡️</div>
+        <h1 style="font-size: 24px; color: #185FA5; font-weight: 700;">PSS.TLM SECURE SYSTEM</h1>
+        <p style="color: #666; font-size: 13px; margin-top: 4px;">Ujian Online & Analisis Kelemahan Eksplisit</p>
+      </div>
+      
+      <div class="card">
+        <div class="role-tabs">
+          <button class="role-tab sel" id="rt-peserta" onclick="setRole('peserta')">👤 Login Peserta</button>
+          <button class="role-tab" id="rt-admin" onclick="setRole('admin')">🛡 Monitor Admin</button>
+        </div>
+        
+        <div id="login-err" class="err-msg"></div>
+        
+        <div class="form-group">
+          <label class="form-label" for="f-nim">NIM / Username</label>
+          <input class="inp" id="f-nim" type="text" placeholder="Masukkan NIM Anda" autocomplete="off">
+        </div>
+        
+        <div class="form-group" id="group-nama-lengkap">
+          <label class="form-label" for="f-nama">Nama Lengkap <span style="color:red; font-weight:bold;">* (Wajib Diisi untuk Simpan/PDF)</span></label>
+          <input class="inp" id="f-nama" type="text" placeholder="Ketik nama lengkap sesuai absensi..." autocomplete="off">
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label" for="f-pass">Password</label>
+          <input class="inp" id="f-pass" type="password" placeholder="Masukkan password" autocomplete="off">
+        </div>
+        
+        <button class="btn btn-primary" style="width:100%; justify-content:center; padding:12px; font-weight:bold; font-size:15px;" onclick="validateAndLogin()">Masuk & Sinkronisasi Data →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fs-prompt">
+    <div style="font-size:56px">🖥️</div>
+    <div style="font-size:22px; font-weight:700;">Konfirmasi Keamanan Ujian</div>
+    <div style="font-size:14px; color:rgba(255,255,255,0.85); max-width:420px; line-height:1.6; margin-bottom:10px;">
+      Halo <b id="lbl-nama-confirm" style="color:#ffeb3b; text-decoration:underline;">-</b>, lembar ujian Anda sudah siap. Klik tombol di bawah untuk mengunci layar penuh dan memulai pengerjaan.
+    </div>
+    <button class="btn btn-success" style="font-size:15px; padding:12px 32px; font-weight:600;" onclick="enterFullscreen()">Buka Lembar Soal (Layar Penuh)</button>
+  </div>
+
+  <div id="page-exam" class="page">
+    <div class="exam-header">
+      <div>
+        <div class="exam-title" id="exam-progress">Menyiapkan berkas...</div>
+        <div class="exam-sub" id="exam-user-display">Peserta: -</div>
+      </div>
+      <div class="timer" id="exam-timer">00:00</div>
+    </div>
+    <div class="wrap">
+      <div class="anticheat-banner">
+        <span>🛡️</span>
+        <div><b>Sistem Pengawas Aktif:</b> Dilarang menekan Alt+Tab, berpindah jendela, atau mematikan fullscreen. Tindakan mencurigakan akan langsung mengunci lembar soal Anda.</div>
+      </div>
+
+      <div class="soal-nav-grid" id="soal-nav-container"></div>
+
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div style="font-size:15px; font-weight:600; margin-bottom:1.25rem; line-height:1.6" id="soal-text">Memuat butir soal...</div>
+        <div id="opsi-container"></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <button class="btn" id="btn-prev" onclick="navSoal(-1)">← Sebelumnya</button>
+        <button class="btn btn-danger" style="font-weight:bold" onclick="confirmSubmit()">💾 Selesai & Kirim Jawaban</button>
+        <button class="btn" id="btn-next" onclick="navSoal(1)">Berikutnya →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ac-overlay">
+    <div style="font-size:48px">⚠️</div>
+    <div style="font-size:20px; font-weight:700;">Peringatan Keamanan Terdeteksi!</div>
+    <div style="font-size:14px; color:rgba(255,255,255,0.9);" id="ac-count">Meninggalkan halaman ujian.</div>
+    <button class="btn btn-success" style="margin-top:10px;" onclick="closeAcOverlay()">Kembali Fokus Ujian</button>
+  </div>
+
+  <div id="page-result" class="page">
+    <div class="result-box card" style="max-width: 540px; width: 100%;">
+      <div style="text-align:center; font-size:52px;">🏆</div>
+      <h2 style="text-align:center; margin-bottom:4px; color:#185FA5;">Hasil Ujian Berhasil Dikunci</h2>
+      <p style="text-align:center; color:#666; font-weight:bold;" id="res-name">-</p>
+      <div class="result-score" id="res-score">0</div>
+      <p style="text-align:center; font-weight:500; color:#444;" id="res-detail">-- benar</p>
+      
+      <div style="margin-top:24px; display:flex; flex-direction:column; gap:8px">
+        <button class="btn btn-primary" style="justify-content:center; padding:12px; font-weight:600; font-size:15px" onclick="downloadComprehensivePDF()">⬇ Unduh Laporan Hasil, Diagram & Pembahasan (PDF)</button>
+        <button class="btn" style="justify-content:center" onclick="logout()">↩ Kembali ke Login</button>
+      </div>
+      <p id="pdf-status" style="text-align:center; font-size:12px; margin-top:10px; color:#185FA5; font-weight:600;"></p>
+    </div>
+  </div>
+
+  <script>
+    // Distribusi Soal Representatif 4 Mata Ujian Sesuai Request Anda
+    var SOAL_DB = [
+      { id:1, mapel:'Hematologi', q:'Sel darah merah matang yang tidak memiliki inti sel dan berfungsi mengikat gas oksigen ke seluruh jaringan disebut...', opts:['Eritrosit','Leukosit','Trombosit','Monosit','Basofil'], ans:'A', pembahasan:'Eritrosit matang tidak memiliki inti sel untuk memberikan ruang yang lebih besar bagi hemoglobin dalam mengikat Oksigen.', submateri:'Morfologi Sel Darah' },
+      { id:2, mapel:'Hematologi', q:'Larutan pengencer yang paling tepat digunakan untuk pemeriksaan hitung jumlah sel leukosit adalah...', opts:['Larutan Hayem','Larutan Turk','Larutan Rees Ecker','NaCl Fisiologis','Akuades'], ans:'B', pembahasan:'Larutan Turk mengandung asam asetat glasial yang berfungsi melisiskan sel darah merah sehingga leukosit mudah dihitung.', submateri:'Hitung Jumlah Sel' },
+      { id:3, mapel:'Kimia Klinik', q:'Parameter utama biokimia darah yang dievaluasi untuk memonitoring fungsi filtrasi ginjal pasien adalah...', opts:['Kolesterol Total','Asam Urat','Kreatinin Serum','Bilirubin Direk','SGOT'], ans:'C', pembahasan:'Kreatinin serum diproduksi secara konstan oleh otot dan diekskresikan murni melalui filtrasi ginjal, menjadikannya penanda ideal.', submateri:'Evaluasi Fungsi Ginjal' },
+      { id:4, mapel:'Kimia Klinik', q:'Rentang normal kadar pemeriksaan Glukosa Darah Puasa (GDP) pada orang dewasa sehat berkisar antara...', opts:['50 - 65 mg/dL','70 - 100 mg/dL','110 - 125 mg/dL','140 - 200 mg/dL','> 200 mg/dL'], ans:'B', pembahasan:'Nilai rujukan metabolisme normal glukosa puasa adalah antara 70 hingga 100 mg/dL.', submateri:'Metabolisme Karbohidrat' },
+      { id:5, mapel:'Mikrobiologi', q:'Pada pengecatan Gram bakteri, zat warna primer utama yang bertugas mewarnai dinding sel peptidoglikan tebal adalah...', opts:['Safranin','Lugol Iodium','Kristal Violet','Alkohol Asam','Malachite Green'], ans:'C', pembahasan:'Kristal violet bertindak sebagai pewarna primer utama yang membentuk kompleks permanen dengan peptidoglikan bakteri Gram positif.', submateri:'Pewarnaan Diferensial' },
+      { id:6, mapel:'Mikrobiologi', q:'Media selektif sekaligus diferensial yang paling umum digunakan untuk isolasi bakteri patogen Salmonella sp. adalah...', opts:['Salmonella Shigella Agar (SSA)','Nutrient Agar (NA)','Blood Agar Plate','Chocolate Agar','Sabouraud Dextrose Agar'], ans:'A', pembahasan:'Media SSA mengandung garam empedu untuk menghambat bakteri Gram positif dan mendiferensiasi Salmonella lewat indikator produksi gas H2S.', submateri:'Kultur Isolasi' },
+      { id:7, mapel:'Imunologi', q:'Jenis antibodi/imunoglobulin yang dominan ditemukan di dalam cairan sekresi tubuh seperti air susu ibu (ASI), air mata, dan saliva adalah...', opts:['Imunoglobulin A (IgA)','Imunoglobulin D (IgD)','Imunoglobulin E (IgE)','Imunoglobulin G (IgG)','Imunoglobulin M (IgM)'], ans:'A', pembahasan:'IgA sekretori adalah jenis antibodi utama yang menjaga imunitas area mukosa tubuh dan disekresikan langsung ke cairan tubuh.', submateri:'Struktur Antibodi' },
+      { id:8, mapel:'Imunologi', q:'Uji serologi aglutinasi Widal secara klinis dimanfaatkan laboratorium untuk mendeteksi adanya antibodi spesifik terhadap...', opts:['Mycobacterium tuberculosis','Salmonella typhi','Vibrio cholerae','Treponema pallidum','Escherichia coli'], ans:'B', pembahasan:'Uji Widal mendeteksi antibodi aglutinin dalam serum pasien yang terbentuk melawan antigen O dan H dari bakteri Salmonella typhi.', submateri:'Uji Serologi Serasi' }
+    ];
+
+    var loggedUserNIM = '';
+    var loggedUserNama = '';
+    var selectedRole = 'peserta';
+    var isExamActive = false;
+    var currentSoal = 0;
+    var userAnswers = {};
+    var violationCount = 0;
+    var examSeconds = 2400; 
+    var timerInterval = null;
+    var acHandlers = {};
+
+    function setRole(role) {
+      selectedRole = role;
+      document.getElementById('rt-peserta').classList.toggle('sel', role === 'peserta');
+      document.getElementById('rt-admin').classList.toggle('sel', role === 'admin');
+      document.getElementById('group-nama-lengkap').style.display = (role === 'admin') ? 'none' : 'block';
+    }
+
+    function validateAndLogin() {
+      var nim = document.getElementById('f-nim').value.trim();
+      var nama = document.getElementById('f-nama').value.trim();
+      var pass = document.getElementById('f-pass').value.trim();
+      var err = document.getElementById('login-err');
+
+      if (!nim || !pass) {
+        err.textContent = '⚠ Username/NIM dan Password tidak boleh kosong!';
+        err.style.display = 'block';
+        return;
+      }
+
+      if (selectedRole === 'peserta') {
+        // PENGUNCIAN SISTEM: Nama tidak diinput = Gagal total masuk
+        if (!nama) {
+          err.textContent = '⚠ GAGAL MASUK: Nama Lengkap Wajib Diisi! Anda tidak diperbolehkan ujian atau menyimpan nilai sebelum mengisi nama.';
+          err.style.display = 'block';
+          return;
+        }
+        err.style.display = 'none';
+        loggedUserNIM = nim;
+        loggedUserNama = nama;
+        
+        document.getElementById('lbl-nama-confirm').textContent = loggedUserNama;
+        document.getElementById('fs-prompt').classList.add('show');
+      } else {
+        if (nim === 'admin' && pass === 'admin123') {
+          alert('Mode monitor pengawas diaktifkan.');
+        } else {
+          err.textContent = '⚠ Akun pengawas tidak terdaftar!';
+          err.style.display = 'block';
+        }
+      }
+    }
+
+    function enterFullscreen() {
+      var doc = document.documentElement;
+      var req = doc.requestFullscreen || doc.mozRequestFullScreen || doc.webkitRequestFullscreen || doc.msRequestFullscreen;
+      var start = () => {
+        document.getElementById('fs-prompt').classList.remove('show');
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-exam').classList.add('active');
+        startCbtEngine();
+      };
+      if (req) { req.call(doc).then(start).catch(start); } else { start(); }
+    }
+
+    function startCbtEngine() {
+      isExamActive = true;
+      violationCount = 0;
+      userAnswers = {};
+      currentSoal = 0;
+      document.getElementById('exam-user-display').textContent = 'Peserta: ' + loggedUserNama + ' (' + loggedUserNIM + ')';
+      
+      activateSecurityListeners();
+      renderExamSoal();
+      
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (examSeconds <= 0) {
+          clearInterval(timerInterval);
+          autoSubmitUjian();
+        } else {
+          examSeconds--;
+          var m = Math.floor(examSeconds / 60).toString().padStart(2, '0');
+          var s = (examSeconds % 60).toString().padStart(2, '0');
+          document.getElementById('exam-timer').textContent = m + ':' + s;
+        }
+      }, 1000);
+    }
+
+    function activateSecurityListeners() {
+      acHandlers.blur = () => { if(isExamActive) logViolation('Peralihan Fokus Layar/Membuka Aplikasi Lain'); };
+      acHandlers.vis = () => { if(isExamActive && document.hidden) logViolation('Membuka Jendela Tab Baru'); };
+      acHandlers.fs = () => { if(isExamActive && !document.fullscreenElement) logViolation('Mematikan Paksa Mode Fullscreen'); };
+      acHandlers.lock = (e) => { e.preventDefault(); };
+
+      window.addEventListener('blur', acHandlers.blur);
+      document.addEventListener('visibilitychange', acHandlers.vis);
+      document.addEventListener('fullscreenchange', acHandlers.fs);
+      document.addEventListener('contextmenu', acHandlers.lock);
+      document.addEventListener('copy', acHandlers.lock);
+      document.addEventListener('paste', acHandlers.lock);
+    }
+
+    function deactivateSecurityListeners() {
+      window.removeEventListener('blur', acHandlers.blur);
+      document.removeEventListener('visibilitychange', acHandlers.vis);
+      document.removeEventListener('fullscreenchange', acHandlers.fs);
+      document.removeEventListener('contextmenu', acHandlers.lock);
+      document.removeEventListener('copy', acHandlers.lock);
+      document.removeEventListener('paste', acHandlers.lock);
+    }
+
+    function logViolation(msg) {
+      violationCount++;
+      document.getElementById('ac-count').textContent = 'Pemicu: [' + msg + ']. Seluruh riwayat terekam sistem. Total Pelanggaran: ' + violationCount;
+      document.getElementById('ac-overlay').classList.add('show');
+    }
+
+    function closeAcOverlay() {
+      document.getElementById('ac-overlay').classList.remove('show');
+    }
+
+    function renderExamSoal() {
+      document.getElementById('exam-progress').textContent = 'Soal ' + (currentSoal + 1) + ' dari ' + SOAL_DB.length;
+      var s = SOAL_DB[currentSoal];
+      document.getElementById('soal-text').textContent = (currentSoal + 1) + '. [' + s.mapel + '] ' + s.q;
+
+      var optHtml = '';
+      var letters = ['A','B','C','D','E'];
+      s.opts.forEach((o, i) => {
+        var l = letters[i];
+        var isSel = userAnswers[currentSoal] === l;
+        optHtml += `
+          <div class="option-choice ${isSel ? 'selected' : ''}" onclick="selectAnswer('${l}')">
+            <div class="opt-circle">${l}</div>
+            <div>${o}</div>
+          </div>`;
+      });
+      document.getElementById('opsi-container').innerHTML = optHtml;
+      
+      var grid = document.getElementById('soal-nav-container');
+      grid.innerHTML = '';
+      SOAL_DB.forEach((_, i) => {
+        var b = document.createElement('button');
+        b.className = 'snav-btn ' + (userAnswers[i] ? 'answered ' : '') + (i === currentSoal ? 'current' : '');
+        b.textContent = i + 1;
+        b.onclick = () => { currentSoal = i; renderExamSoal(); };
+        grid.appendChild(b);
+      });
+    }
+
+    function selectAnswer(l) {
+      userAnswers[currentSoal] = l;
+      renderExamSoal();
+    }
+
+    function navSoal(dir) {
+      currentSoal = Math.max(0, Math.min(SOAL_DB.length - 1, currentSoal + dir));
+      renderExamSoal();
+    }
+
+    function confirmSubmit() {
+      if (confirm('Apakah Anda ingin menyelesaikan ujian dan mengunci data?')) {
+        finalizeExam();
+      }
+    }
+
+    function autoSubmitUjian() {
+      alert('Waktu ujian habis! Hasil Anda dikunci otomatis oleh sistem.');
+      finalizeExam();
+    }
+
+    function finalizeExam() {
+      isExamActive = false;
+      if (timerInterval) clearInterval(timerInterval);
+      deactivateSecurityListeners();
+      if(document.fullscreenElement) document.exitFullscreen();
+
+      var rightCount = 0;
+      SOAL_DB.forEach((s, i) => {
+        if (userAnswers[i] === s.ans) rightCount++;
+      });
+      var finalScore = Math.round((rightCount / SOAL_DB.length) * 100);
+
+      document.getElementById('res-name').textContent = loggedUserNama;
+      document.getElementById('res-score').textContent = finalScore;
+      document.getElementById('res-detail').textContent = rightCount + ' Benar dari ' + SOAL_DB.length + ' Soal Ujian (Pelanggaran: ' + violationCount + ' Kali)';
+      
+      document.getElementById('page-exam').classList.remove('active');
+      document.getElementById('page-result').classList.add('active');
+    }
+
+    function logout() {
+      document.getElementById('f-nim').value = '';
+      document.getElementById('f-nama').value = '';
+      document.getElementById('f-pass').value = '';
+      document.getElementById('page-result').classList.remove('active');
+      document.getElementById('page-login').classList.add('active');
+    }
+
+    /* ===== GENERATOR PDF BEBAS BUG DENGAN DIAGRAM & PEMBAHASAN LENGKAP ===== */
+    function downloadComprehensivePDF() {
+      var statusEl = document.getElementById('pdf-status');
+      statusEl.textContent = 'Menyusun dokumen PDF & merender diagram kelemahan...';
+      
+      var categories = ['Hematologi', 'Kimia Klinik', 'Mikrobiologi', 'Imunologi'];
+      var scoreMatrix = {};
+      categories.forEach(cat => { scoreMatrix[cat] = { total: 0, benar: 0 }; });
+
+      SOAL_DB.forEach((s, i) => {
+        if (scoreMatrix[s.mapel] !== undefined) {
+          scoreMatrix[s.mapel].total++;
+          if (userAnswers[i] === s.ans) scoreMatrix[s.mapel].benar++;
+        }
+      });
+
+      var reportCanvas = document.createElement('div');
+      reportCanvas.style.padding = '35px';
+      reportCanvas.style.background = '#ffffff';
+      reportCanvas.style.color = '#1a1a1a';
+      reportCanvas.style.fontFamily = 'Arial, sans-serif';
+      reportCanvas.style.width = '750px';
+
+      var coreHTML = `
+        <div style="border-bottom: 3px double #185FA5; padding-bottom: 10px; margin-bottom: 25px; text-align: center;">
+          <h1 style="color: #185FA5; font-size: 22px; margin: 0; text-transform: uppercase;">Laporan Hasil Ujian & Pemetaan Kompetensi</h1>
+          <p style="font-size: 12px; color: #555; margin: 4px 0 0 0; font-weight: 500;">Pusat Data Computer Based Test Pascasarjana PSS.TLM</p>
+        </div>
+
+        <h3 style="color: #185FA5; font-size: 13px; margin-bottom: 8px; text-transform: uppercase;">A. Lembar Identitas Kelulusan</h3>
+        <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 25px;">
+          <tr style="background: #f9f9f9;"><td style="padding: 8px; width: 180px; font-weight: bold; border: 1px solid #e0e0e0;">Nama Lengkap Peserta</td><td style="padding: 8px; border: 1px solid #e0e0e0; font-weight: bold; color: #185FA5;">: ${loggedUserNama}</td></tr>
+          <tr><td style="padding: 8px; font-weight: bold; border: 1px solid #e0e0e0;">NIM / Kode Akses</td><td style="padding: 8px; border: 1px solid #e0e0e0;">: ${loggedUserNIM}</td></tr>
+          <tr style="background: #f9f9f9;"><td style="padding: 8px; font-weight: bold; border: 1px solid #e0e0e0;">Tanggal Ujian Selesai</td><td style="padding: 8px; border: 1px solid #e0e0e0;">: ${new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'})}</td></tr>
+          <tr><td style="padding: 8px; font-weight: bold; border: 1px solid #e0e0e0;">Skor Akumulatif</td><td style="padding: 8px; border: 1px solid #e0e0e0;">: <span style="font-size: 15px; color: #185FA5; font-weight: bold;">${document.getElementById('res-score').textContent}</span> / 100</td></tr>
+          <tr style="background: #f9f9f9;"><td style="padding: 8px; font-weight: bold; border: 1px solid #e0e0e0;">Indeks Pelanggaran Layar</td><td style="padding: 8px; border: 1px solid #e0e0e0;">: <span style="color: ${violationCount > 0 ? '#A32D2D' : '#3B6D11'}; font-weight: bold;">${violationCount} Kali Terdeteksi</span></td></tr>
+        </table>
+
+        <h3 style="color: #185FA5; font-size: 13px; margin-bottom: 10px; text-transform: uppercase;">B. Diagram Batang Analisis Kelemahan per Mata Ujian</h3>
+        <p style="font-size: 11px; color: #666; margin-bottom: 15px;">Grafik di bawah ini memperlihatkan penguasaan materi Anda. Batang berwarna merah (< 60%) menandakan area kelemahan kompetensi Anda.</p>
+        <div style="background: #fcfcfc; border: 1px solid #e0e0e0; border-radius: 8px; padding: 18px; margin-bottom: 30px;">
+      `;
+
+      // Render Bar Chart Diagram berbasis HTML CSS
+      categories.forEach(cat => {
+        var total = scoreMatrix[cat].total;
+        var benar = scoreMatrix[cat].benar;
+        var percentage = total > 0 ? Math.round((benar / total) * 100) : 0;
+        var barColor = percentage < 60 ? '#A32D2D' : '#185FA5';
+
+        coreHTML += `
+          <div style="margin-bottom: 15px;">
+            <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: bold; margin-bottom: 4px;">
+              <span style="color:#222;">🔬 Bidang: ${cat}</span>
+              <span style="color:${barColor};">${percentage}% Capaian (${benar}/${total} Benar)</span>
+            </div>
+            <div style="background: #e0e0e0; border-radius: 4px; height: 14px; width: 100%; overflow: hidden;">
+              <div style="background: ${barColor}; width: ${percentage === 0 ? '4%' : percentage + '%'}; height: 14px; border-radius: 4px;"></div>
+            </div>
+          </div>
+        `;
+      });
+
+      coreHTML += `
+        </div>
+        <div style="page-break-before: always;"></div>
+        <h3 style="color: #185FA5; font-size: 13px; margin-bottom: 15px; text-transform: uppercase; border-bottom: 2px solid #185FA5; padding-bottom: 4px;">C. Tinjauan Ulang & Pembahasan Soal Komprehensif</h3>
+      `;
+
+      // Render Evaluasi Soal Lengkap Tanpa Saling Tabrak Variabel Warna
+      SOAL_DB.forEach((s, i) => {
+        var userPick = userAnswers[i] || 'Kosong';
+        var isCorrect = userPick === s.ans;
+        var evalBadge = isCorrect ? 'background: #EAF3DE; color: #27500A; border: 1px solid #C4E1A4;' : 'background: #FCEBEB; color: #791F1F; border: 1px solid #F7C1C1;';
+        var lineMarkColor = isCorrect ? '#3B6D11' : '#A32D2D';
+        
+        var optionsArray = ['A','B','C','D','E'];
+        var userText = userPick !== 'Kosong' ? s.opts[optionsArray.indexOf(userPick)] : 'Tidak menjawab';
+        var rightText = s.opts[optionsArray.indexOf(s.ans)];
+
+        coreHTML += `
+          <div style="margin-bottom: 20px; padding: 12px 15px; border: 1px solid #e0e0e0; border-radius: 6px; background: #fafafa; font-size: 12px; line-height: 1.6; page-break-inside: avoid;">
+            <div style="font-weight: bold; color: #185FA5; margin-bottom: 4px;">No. ${i + 1} - Mata Ujian: ${s.mapel} [${s.submateri}]</div>
+            <div style="margin-bottom: 8px; color: #222; font-weight: 500;">${s.q}</div>
+            
+            <div style="display: flex; gap: 8px; margin-bottom: 8px; font-size: 11px;">
+              <span style="padding: 2px 6px; border-radius: 4px; ${evalBadge}">Jawaban Anda: <b>${userPick}</b> (${userText})</span>
+              <span style="padding: 2px 6px; border-radius: 4px; background: #E6F1FB; color: #0C447C; border: 1px solid #B5D4F4;">Kunci Benar: <b>${s.ans}</b> (${rightText})</span>
+            </div>
+            
+            <div style="background: #ffffff; padding: 8px 12px; border-left: 3px solid ${lineMarkColor}; font-size: 11px; color: #444; text-align: justify; border-radius: 0 4px 4px 0;">
+              <b style="color:${lineMarkColor};">Pembahasan:</b> ${s.pembahasan}
+            </div>
+          </div>
+        `;
+      });
+
+      coreHTML += `
+        <div style="margin-top: 35px; text-align: center; font-size: 10px; color: #999; border-top: 1px dashed #ccc; padding-top: 10px;">
+          Dokumen penilaian diterbitkan otomatis secara sah oleh sistem internal PSS.TLM.
+        </div>
+      `;
+
+      reportCanvas.innerHTML = coreHTML;
+      document.body.appendChild(reportCanvas);
+
+      var exportConfig = {
+        margin: [10, 10, 10, 10],
+        filename: 'Laporan_Ujian_CBT_PSS_TLM_' + loggedUserNama.replace(/\s+/g, '_') + '.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'avoid-all'] }
+      };
+
+      html2pdf().set(exportConfig).from(reportCanvas).save().then(function() {
+        document.body.removeChild(reportCanvas);
+        statusEl.textContent = '✓ Berkas PDF sukses diunduh ke folder download Anda!';
+        statusEl.style.color = '#3B6D11';
+      }).catch(function(err) {
+        document.body.removeChild(reportCanvas);
+        statusEl.textContent = '⚠ Gagal membuat cetakan PDF: ' + err.message;
+        statusEl.style.color = '#A32D2D';
+      });
+    }
+  </script>
+</body>
+</html>
